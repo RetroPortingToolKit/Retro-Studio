@@ -2031,6 +2031,7 @@ def find_runtime_exe(build_dir: Path, preferred: str = "") -> Path | None:
             stem = name
         if stem.lower() in ("cmake", "ninja", "cpack", "ctest"):
             return
+        lower = stem.lower()
         score = 0
         if preferred and stem == preferred:
             score += 1000
