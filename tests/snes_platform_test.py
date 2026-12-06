@@ -2120,8 +2120,8 @@ def test_rom_discovery() -> None:
     # A tree of its own: the shared fixture has a probe ROM parked in it, and
     # the point here is the repo that contains no ROM at all.
     with tempfile.TemporaryDirectory() as lib_s, tempfile.TemporaryDirectory() as repo_s:
-        lib = Path(lib_s)
-        root = Path(repo_s)
+        lib = Path(lib_s).resolve()
+        root = Path(repo_s).resolve()
         blob = bytes(range(256)) * 64
         crc = f"{zlib.crc32(blob) & 0xFFFFFFFF:08x}"
         (lib / "Zed (Japan).sfc").write_bytes(blob)
@@ -2222,22 +2222,23 @@ def test_launch_picks_product_binary() -> None:
     with tempfile.TemporaryDirectory() as td:
         bdir = Path(td) / "build-release"
         bdir.mkdir()
+        suffix = ".exe" if os.name == "nt" else ""
         for name in ("ppu_window_test", "sm_render_capture", "sm_video_test",
                      "SuperMetroidSNESRecomp"):
-            f = bdir / name
+            f = bdir / (name + suffix)
             f.write_bytes(b"#!/bin/sh\n")
             f.chmod(0o755)
         got = buildops.find_runtime_exe(bdir, preferred="SuperMetroidSNESRecomp")
-        check(got is not None and got.name == "SuperMetroidSNESRecomp",
+        check(got is not None and got.name == "SuperMetroidSNESRecomp" + suffix,
               f"the CMake target's own executable wins outright ({got})")
         got = buildops.find_runtime_exe(bdir)
-        check(got is not None and got.name == "SuperMetroidSNESRecomp",
+        check(got is not None and got.name == "SuperMetroidSNESRecomp" + suffix,
               f"without a target hint, test binaries still lose to *Recomp ({got})")
         # A project whose product name carries no hint at all: the test
         # binaries are still demoted below it.
-        (bdir / "SuperMetroidSNESRecomp").rename(bdir / "zed")
+        (bdir / ("SuperMetroidSNESRecomp" + suffix)).rename(bdir / ("zed" + suffix))
         got = buildops.find_runtime_exe(bdir)
-        check(got is not None and got.name == "zed",
+        check(got is not None and got.name == "zed" + suffix,
               f"an unhinted product still beats test/capture binaries ({got})")
 
 
@@ -2254,9 +2255,9 @@ def test_launch_rom() -> None:
 
     platforms.set_current("snes")
     with tempfile.TemporaryDirectory() as td:
-        root = Path(td) / "ZedSNESRecomp"
+        root = Path(td).resolve() / "ZedSNESRecomp"
         root.mkdir()
-        rom = Path(td) / "zed.sfc"
+        rom = Path(td).resolve() / "zed.sfc"
         rom.write_bytes(b"\x00" * 64)
         idx = repo_index.RepoIndex(
             repos=[repo_index.RepoEntry(path=str(root), name="Zed", cue=str(rom))],
