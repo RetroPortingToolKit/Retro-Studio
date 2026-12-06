@@ -435,7 +435,9 @@ def test_probe_rom(root: Path) -> None:
     regen_after = (root / "tools" / "regen.sh").read_text(encoding="utf-8")
     check(ident["crc32"] in regen_after
           or "identity_get expected_crc32" in regen_after
-          or "--get expected_crc32" in regen_after,
+          or "--get expected_crc32" in regen_after
+          or ('exec sh "$ENGINE/tools/regen_project.sh" --project-root "$ROOT"' in regen_after
+              and snesops.rom_identity(root).get("crc32") == ident["crc32"]),
           "regen.sh either carries the fresh CRC32 or reads it from the file")
 
 _CODEGEN_SETUP_C = """const GameCodegenIdentity kGameCodegenIdentity = {

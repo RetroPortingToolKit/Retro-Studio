@@ -819,13 +819,14 @@ int run_fixtures() {
     // on exactly the games where the disc has to be chosen.
     {
         const fs::path g = dir / "discset";
+        const fs::path missing = fs::absolute(g / "nonexistent" / "Game (Disc 1).cue");
         write_file(g / "game.toml",
                    "[game]\n"
                    "name = \"FF7\"\n"
                    "id = \"SCUS-94163\"\n"
                    "# a comment between the key and its array\n"
                    "discs = [\n"
-                   "    \"/nonexistent/Game (Disc 1).cue\",\n"
+                   "    \"" + missing.generic_string() + "\",\n"
                    "    \"images/Game (Disc 2).cue\",\n"
                    "    \"images/Game (Disc 3).cue\",\n"
                    "]\n"
@@ -836,7 +837,7 @@ int run_fixtures() {
         std::vector<DiscEntry> set = game_discs_for(g.string());
         check(set.size() == 3, "reads all three images out of [game] discs");
         if (set.size() == 3) {
-            check(set[0].path == "/nonexistent/Game (Disc 1).cue" && !set[0].present,
+            check(set[0].path == missing.string() && !set[0].present,
                   "keeps an absolute path verbatim, and marks a missing one");
             check(set[1].path == (g / "images" / "Game (Disc 2).cue").string() &&
                       set[1].present,

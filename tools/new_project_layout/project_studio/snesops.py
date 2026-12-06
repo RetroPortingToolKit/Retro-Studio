@@ -1534,6 +1534,13 @@ def _regen_gap(root: Path, rendered: str) -> str | None:
     """
     from .buildops import framework_gap_message
 
+    # Current engine templates delegate to the recipe driver instead of the
+    # legacy CLI. Check that actual entry point before replacing a port script.
+    if re.search(r'^\s*exec\s+sh\s+"\$ENGINE/tools/regen_project\.sh"', rendered, re.M):
+        driver = snes_paths.regen_framework_root(root) / "tools" / "regen_project.sh"
+        if not driver.is_file():
+            return f"The pinned framework is missing {driver}. Update its pin to a revision with the recipe driver."
+        return None
     gap = snes_paths.regen_framework_gap(root, rendered)
     if gap is None:
         return None
